@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IYAHIYA BOT HOST</title>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #e6edf3; }
+    .container { max-width: 420px; margin: auto; padding: 20px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    h1, h2 { color: #58a6ff; text-align: center; margin-top: 0; }
+    input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #30363d; box-sizing: border-box; font-size: 15px; }
+    input, select { background: #0d1117; color: #fff; }
+    button { background: #238636; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button.danger { background: #da3633; }
+    button.secondary { background: #1f6feb; }
+    .hidden { display: none; }
+    .badge { background: #1f6feb; padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⚡ IYAHIYA BOT HOST</h1>
+
+    <!-- Login / Register Screen -->
+    <div id="authScreen" class="card">
+      <h2>Login / Open Registration</h2>
+      <input type="text" id="username" placeholder="ইউজারনেম দিন">
+      <input type="password" id="password" placeholder="পাসওয়ার্ড দিন">
+      <button onclick="login()">লগইন করুন</button>
+      <button class="secondary" onclick="register()">নতুন অ্যাকাউন্ট খুলুন</button>
+    </div>
+
+    <!-- User Dashboard -->
+    <div id="userScreen" class="card hidden">
+      <h2>বট কন্ট্রোল প্যানেল <span id="userBadge" class="badge"></span></h2>
+      <label>প্রোগ্রামিং ভাষা নির্বাচন করুন:</label>
+      <select id="botLang">
+        <option value="python">Python (.py)</option>
+        <option value="php">PHP (.php)</option>
+      </select>
+      <label>বটের ফাইল আপলোড করুন:</label>
+      <input type="file" id="botFile" accept=".py,.php">
+      <button onclick="uploadAndRun()">🚀 আপলোড ও রান করুন</button>
+      <button class="danger" onclick="stopBot()">🛑 বট স্টপ করুন</button>
+      <button class="secondary" onclick="logout()">লগআউট</button>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminScreen" class="card hidden">
+      <h2>👑 Admin Dashboard</h2>
+      <p id="adminStats">লোড হচ্ছে...</p>
+      <button class="secondary" onclick="loadAdminStats()">🔄 রিফ্রেশ করুন</button>
+    </div>
+
+    <p id="statusMsg" style="text-align:center; color:#3fb950;"></p>
+  </div>
+
+  <script>
+    // আপনার ডিপ্লয় করা ব্যাকএন্ডের লিংক এখানে বসাবেন
+    const API_URL = "https://iyahia-host.onrender.com"; 
+    let currentUser = "";
+
+    function showMsg(msg) { document.getElementById("statusMsg").innerText = msg; }
+
+    async function register() {
+      const u = document.getElementById("username").value;
+      const p = document.getElementById("password").value;
+      const res = await fetch(`${API_URL}/register`, {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username: u, password: p})
+      });
+      const data = await res.json();
+      showMsg(data.message);
+    }
+
+    async function login() {
+      const u = document.getElementById("username").value;
+      const p = document.getElementById("password").value;
+      const res = await fetch(`${API_URL}/login`, {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username: u, password: p})
+      });
+      const data = await res.json();
+      if (data.status === "success") {
+        currentUser = u;
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("userScreen").classList.remove("hidden");
+        document.getElementById("userBadge").innerText = u;
+        if (data.role === "admin") {
+          document.getElementById("adminScreen").classList.remove("hidden");
+          loadAdminStats();
+        }
+        showMsg("স্বাগতম " + u);
+      } else {
+        showMsg(data.message);
+      }
+    }
+
+    async function uploadAndRun() {
+      const file = document.getElementById("botFile").files[0];
+      const lang = document.getElementById("botLang").value;
+      if (!file) return showMsg("আগে একটি ফাইল সিলেক্ট করুন!");
+      const formData = new FormData();
+      formData.append("username", currentUser);
+      formData.append("lang", lang);
+      formData.append("file", file);
+      const res = await fetch(`${API_URL}/upload_and_run`, { method: "POST", body: formData });
+      const data = await res.json();
+      showMsg(data.message);
+    }
+
+    async function stopBot() {
+      const formData = new FormData();
+      formData.append("username", currentUser);
+      const res = await fetch(`${API_URL}/stop_bot`, { method: "POST", body: formData });
+      const data = await res.json();
+      showMsg(data.message);
+    }
+
+    async function loadAdminStats() {
+      const res = await fetch(`${API_URL}/admin/stats`);
+      const data = await res.json();
+      document.getElementById("adminStats").innerText =
+        `মোট ইউজার: ${data.total_users} | চালু থাকা বট: ${data.active_bots.join(", ") || "নেই"}`;
+    }
+
+    function logout() {
+      location.reload();
+    }
+  </script>
+</body>
+</html>
